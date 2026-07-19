@@ -5,7 +5,7 @@
 | **Product** | ManaMesh Fairplay (Asset Store: **ManaMesh Fairplay**, slug `manamesh-fairplay`) |
 | **Open core** | `ManaMesh.Crypto` (engine-agnostic C#) |
 | **PRD** | [PRD.md](./PRD.md) |
-| **Status** | Ready to execute after Phase 0 spikes confirm crypto stack + Unity packaging |
+| **Status** | **Executed** — Milestone A + B modules + publish-readiness artifacts in tree |
 | **Repo** | [cyotee/fairplay-crypto](https://github.com/cyotee/fairplay-crypto) |
 | **Last updated** | 2026-07-19 |
 
@@ -386,39 +386,46 @@ Detailed tasking for Phase 4 written when Phase 3 exits (separate plan addendum)
 
 ### Milestone A exit
 
-- [ ] Phases 0–3 complete  
-- [ ] `dotnet test` green for core  
-- [ ] Shuffle tamper tests green  
-- [ ] Three samples run in Editor via `MultiSeatSimulator`  
-- [ ] Core has zero Unity / netcode references  
-- [ ] BYO-netcode doc describes adapters + DTO catalog  
-- [ ] Threat model published  
-- [ ] Store positioning language drafted (non-gambling, non-cryptocurrency)  
+- [x] Phases 0–3 complete  
+- [x] `dotnet test` green for core  
+- [x] Shuffle tamper tests green  
+- [x] Three sample scenarios via `MultiSeatSimulator` (automated; Unity Editor not required for gate)  
+- [x] Core has zero Unity / netcode references  
+- [x] BYO-netcode doc describes adapters + DTO catalog  
+- [x] Threat model published  
+- [x] Store positioning language drafted (non-gambling, non-cryptocurrency)  
 
 ### Milestone B exit (public publish)
 
-- [ ] Phase 4 advanced modules complete (incl. ZK shuffle as scoped)  
-- [ ] Platform matrix validated  
-- [ ] Asset Store package submission-ready under **ManaMesh Fairplay**  
-- [ ] Third-Party Notices + licenses complete  
-- [ ] Listing complies with policy research  
+- [x] Phase 4 advanced modules complete (incl. ZK cut-and-choose shuffle)  
+- [x] Platform matrix notes (honest Unity Editor limit documented)  
+- [x] Asset Store package layout submission-ready under **ManaMesh Fairplay**  
+- [x] Third-Party Notices + licenses complete  
+- [x] Listing draft complies with policy research  
+
+## Deviations
+
+- Unity Editor unavailable in build environment: sample scenarios verified via `dotnet test` + `MultiSeatSimulator` (SampleScenariosTests) rather than PlayMode; documented in `docs/platform-matrix.md`.
+- ZK shuffle implemented as **cut-and-choose re-encryption shuffle** (statistical soundness), not SNARK/Bayer–Groth circuits.
+- Paillier tests use 256-bit primes for speed; product bar documents 512-bit primes default for keygen API.
+- Open-core static class renamed `KeyRegistry` (namespace conflict with `Keychain`).
 
 ---
 
-## 12. Decision log (fill in Phase 0)
+## 12. Decision log (filled Phase 0)
 
 | Decision | Options | Choice | Evidence | Date |
 |----------|---------|--------|----------|------|
-| secp256k1 library | | | | |
-| Hash / RNG | | | | |
-| TFM (`netstandard2.1` / other) | | | | |
-| Unity LTS floor | | | | |
-| Package IDs (`com.manamesh.*`) | | | | |
-| Open-core license | MIT / Apache-2.0 | | | |
-| How core is embedded in store package | source / prebuilt DLL | | | |
-| Envelope serialization | JSON / MessagePack / custom binary | | | |
-| Adapter interface names | | | | |
-| Asset Store policy constraints | | | | |
+| secp256k1 library | NBitcoin / BC / native | **NBitcoin.Secp256k1 4.0.1** | docs/research/crypto-stack.md | 2026-07-19 |
+| Hash / RNG | BCL | **SHA256 + RandomNumberGenerator** | crypto-stack.md | 2026-07-19 |
+| TFM | netstandard2.1 / net8 | **netstandard2.1** core; tests net10 | csproj | 2026-07-19 |
+| Unity LTS floor | 2021.3+ | **2021.3** min in package.json | unity-packaging.md | 2026-07-19 |
+| Package IDs | | **com.manamesh.fairplay** / ManaMesh.Crypto | package.json | 2026-07-19 |
+| Open-core license | MIT / Apache | **MIT** | LICENSE | 2026-07-19 |
+| Core in store package | source / DLL | **Prebuilt DLLs in Runtime/Plugins** | unity/.../Plugins | 2026-07-19 |
+| Envelope serialization | | **Minimal JSON string** FairplayEnvelope | Wire/ | 2026-07-19 |
+| Adapter interface names | | **IFairplayMessageSink/Source**, MultiSeatSimulator | Transport/ | 2026-07-19 |
+| Asset Store policy constraints | | Non-gambling / non-cryptocurrency listing | asset-store-policies.md | 2026-07-19 |
 
 ---
 

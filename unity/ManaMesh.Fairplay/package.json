@@ -1,0 +1,31 @@
+{
+  "name": "com.manamesh.fairplay",
+  "displayName": "ManaMesh Fairplay",
+  "version": "0.1.0",
+  "unity": "2021.3",
+  "description": "Multiplayer cryptography for securing secrets and verifying peer integrity. Bring-your-own netcode. Not a gambling or cryptocurrency product.",
+  "documentationUrl": "https://github.com/cyotee/fairplay-crypto",
+  "licensesUrl": "https://github.com/cyotee/fairplay-crypto/blob/main/LICENSE",
+  "keywords": ["multiplayer", "cryptography", "p2p", "fairplay", "integrity"],
+  "author": {
+    "name": "ManaMesh",
+    "url": "https://github.com/cyotee/fairplay-crypto"
+  },
+  "samples": [
+    {
+      "displayName": "Mental Poker Loop",
+      "description": "Keychain → layered encrypt → shuffle commit/reveal → cooperative peel via MultiSeatSimulator.",
+      "path": "Samples~/MentalPokerLoop"
+    },
+    {
+      "displayName": "Poker-Shaped Flow",
+      "description": "Hold'em-shaped sequence using the same core APIs (not a full rules engine).",
+      "path": "Samples~/PokerShaped"
+    },
+    {
+      "displayName": "Merkle Battleship",
+      "description": "Merkle commit board placement and open with proofs.",
+      "path": "Samples~/MerkleBattleship"
+    }
+  ]
+}

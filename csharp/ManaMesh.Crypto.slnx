@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="ManaMesh.Crypto.Tests/ManaMesh.Crypto.Tests.csproj" />
+  <Project Path="ManaMesh.Crypto/ManaMesh.Crypto.csproj" />
+</Solution>

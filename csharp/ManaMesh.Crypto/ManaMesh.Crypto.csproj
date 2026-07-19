@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <RootNamespace>ManaMesh.Crypto</RootNamespace>
+    <AssemblyName>ManaMesh.Crypto</AssemblyName>
+    <Version>0.1.0</Version>
+    <Authors>ManaMesh</Authors>
+    <Description>Engine-agnostic fair-play cryptography for multiplayer/P2P games (SRA mental poker, keychain, shuffle integrity, Merkle, threshold, Paillier, ZK shuffle).</Description>
+    <PackageId>ManaMesh.Crypto</PackageId>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/cyotee/fairplay-crypto</RepositoryUrl>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="NBitcoin.Secp256k1" Version="4.0.1" />
+  </ItemGroup>
+</Project>
