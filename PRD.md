@@ -3,7 +3,7 @@
 | Field | Value |
 |-------|--------|
 | **Product line** | **ManaMesh** FairPlay Crypto |
-| **Working package names** | Open core: `ManaMesh.Crypto` (C#); commercial Unity: *ManaMesh FairPlay for Unity* (Asset Store string TBD) |
+| **Working package names** | Open core: `ManaMesh.Crypto` (C#); commercial Unity: **ManaMesh Fairplay** (slug `manamesh-fairplay` where required) |
 | **Repo** | [cyotee/fairplay-crypto](https://github.com/cyotee/fairplay-crypto) |
 | **Status** | Planning (no implementation until PRD + implementation plan are accepted) |
 | **Primary commercial channel** | Unity Asset Store (first) |
@@ -23,7 +23,7 @@ These supersede earlier defaults where they conflict.
 | 3 | **API vs TS** | Consistency with boardgame.io-crypto is **nice-to-have**, not binding. **Drift freely** where C#/Unity idioms are clearer or safer. Different engine ⇒ different API surface is expected. |
 | 4 | **Language-native design** | Prefer C# types and patterns (`Span`/`ReadOnlySpan`, `readonly struct`, `IReadOnlyList`, secure random, etc.) over porting TS shapes 1:1. Card→point mapping and encodings may **intentionally differ** from TS when that improves this product. |
 | 5 | **Examples vs library design** | See §5.3. **Examples** cover full mental-poker loop, poker-shaped flow, and Merkle battleship. **Core library** stays game-agnostic (see layering). |
-| 6 | **Distribution** | **Unity Asset Store first** for the commercial Unity integration package. |
+| 6 | **Distribution** | **Unity Asset Store first** for the commercial Unity integration package. Display name: **ManaMesh Fairplay**; slug `manamesh-fairplay` where required. |
 | 7 | **Platforms** | **Editor, desktop, mobile, and WebGL** — aim for every platform Unity supports for a pure managed C# package. |
 | 8 | **Unity version floor** | Support **latest** Unity; choose the **oldest LTS still practical** without compromising design quality (no hard floor fixed until spike). Prefer pure managed C# to maximize platform reach. |
 | 9 | **Shuffle proofs** | **In scope and essential** — developers use them as integrity / anti-fraud signals. Must document real threat model (see §11). |
@@ -341,19 +341,42 @@ Later → after C# ready to publish
 - Fuzz / property tests where useful (permutations, layer counts)  
 - No external audit planned pre-launch  
 
-### 11.2 Shuffle proofs — what “anti-cheat” can mean
+### 11.2 Shuffle proofs (Milestone A) — anti-cheat we ship first
 
-The TypeScript reference uses **commit-and-reveal**, not mid-game zero-knowledge shuffle proofs:
+**Commit-and-reveal shuffle proofs are in scope and required.** They are the first anti-cheat layer for deck order:
 
-- **During play:** permutation can stay hidden under commitment  
-- **After reveal:** permutation is checked against the commitment  
-- **Detects:** shuffler changing the permutation after committing; inconsistent open  
-- **Does not (by itself) detect:** all malicious deviation during play; does not give ZK privacy of the permutation forever  
+- Shuffler **commits** to a permutation (hash commitment) before/at shuffle  
+- Deck is shuffled under encryption  
+- **Later** (typically end of hand/match, or when protocol requires), permutation is **revealed** and checked against the commitment  
+- **Prevents:** another player changing deck order *after* they committed (bait-and-switch on the shuffle)  
+- **Does not provide:** a zero-knowledge proof that the shuffle was correct *without* ever revealing the permutation, or full privacy of the permutation forever  
 
-**Product requirement:** Ship shuffle-proof APIs as **essential integrity tools**.  
-**Documentation requirement:** Call them **integrity / commit-reveal anti-fraud**, not “ZK anti-cheat,” unless/until Phase 4 delivers true ZK shuffle (or equivalent) and claims are upgraded.
+**Messaging:** “Shuffle integrity / anti-cheat (commit–reveal)” — accurate for A.  
+**True ZK shuffle** is **not** required for Milestone A; it is a **Milestone B** enhancement (see §11.3).
 
-Stronger ZK shuffle may be part of **Milestone B** if publish messaging needs mid-game guarantees beyond commit-reveal.
+### 11.3 True ZK shuffle (Milestone B) — what it is and why it helps
+
+A **zero-knowledge shuffle proof** lets a player prove:
+
+> “I applied a valid permutation to this list of ciphertexts (and optionally re-randomized them), and I know that permutation — but I will not reveal which permutation it was.”
+
+Peers verify a **proof object**, not the secret order itself.
+
+| | Commit–reveal (A) | ZK shuffle (B) |
+|--|-------------------|----------------|
+| What others learn about the order | Hidden until open; fully known after reveal | Never need to learn the permutation to accept the shuffle |
+| When fraud is catchable | At reveal / open time | At shuffle time (invalid proof ⇒ reject immediately) |
+| Typical use | Honest play + post-hoc integrity; simpler crypto | Stronger P2P / untrusted shufflers; mid-game assurance |
+| Cost | Cheap (hash + later open) | Heavier (SNARK/IPA-style proofs; more engineering) |
+
+**Benefits for ManaMesh Fairplay (why B cares):**
+
+1. **Earlier cheat detection** — A bad shuffle is rejected when submitted, not only when someone opens a commitment later.  
+2. **No forced end-of-game leak of the permutation** — useful if revealing the exact shuffle map has strategic or privacy cost.  
+3. **Stronger trust story for untrusted P2P** — commit–reveal assumes eventually opening; ZK suits adversaries who might stall, disconnect, or never open cleanly.  
+4. **Marketing / security claims** — store copy can honestly say “verifiable shuffle without revealing order” only after ZK ships; until then we claim commit–reveal anti-cheat only.  
+
+**Not required to ship A samples or core integrity.** Plan ZK shuffle (or equivalent) under Milestone B advanced modules alongside other ZK work.
 
 ---
 
@@ -397,10 +420,10 @@ fairplay-crypto/                 # repo name may stay; product brand is ManaMesh
 
 ## 14. Open questions (remaining)
 
-1. Final Asset Store display name and open-core NuGet id (`ManaMesh.Crypto` vs alternate)  
+1. Open-core NuGet id confirmation (`ManaMesh.Crypto` vs alternate)  
 2. Exact open-source license (MIT vs Apache-2.0)  
 3. Unity LTS floor after platform spike  
-4. Whether Milestone B requires **true ZK shuffle** or commit-reveal + other ZK (e.g. range) is enough for store claims  
+4. Which ZK suite at Milestone B (ZK shuffle required; range proofs / other circuits as scoped in plan)  
 5. Paillier: production parameter sizes vs “supported module with documented limits”  
 6. Commercial package pricing / EULA (out of engineering plan)  
 

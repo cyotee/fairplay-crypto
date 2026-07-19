@@ -13,7 +13,7 @@ See **[PRD.md](./PRD.md)** for product goals, locked requirements, layering, and
 | Piece | Role |
 |-------|------|
 | **`ManaMesh.Crypto`** | Open-source, engine-agnostic **C#** core (no Unity types) |
-| **ManaMesh FairPlay for Unity** | **Commercial** Unity Asset Store package (integration + samples) |
+| **ManaMesh Fairplay** | **Commercial** Unity Asset Store package (slug `manamesh-fairplay`; integration + samples) |
 | **Rust core** | **Later**, only after C# is ready to publish |
 | **Godot / Redot C#** | Reuse the same open C# core (after Unity path) |
 
