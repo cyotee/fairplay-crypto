@@ -1,13 +1,47 @@
-# PRD — FairPlay Crypto (Multi-Engine)
+# PRD — ManaMesh FairPlay Crypto (Multi-Engine)
 
 | Field | Value |
 |-------|--------|
-| **Product** | FairPlay Crypto |
+| **Product line** | **ManaMesh** FairPlay Crypto |
+| **Working package names** | Open core: `ManaMesh.Crypto` (C#); commercial Unity: *ManaMesh FairPlay for Unity* (Asset Store string TBD) |
 | **Repo** | [cyotee/fairplay-crypto](https://github.com/cyotee/fairplay-crypto) |
 | **Status** | Planning (no implementation until PRD + implementation plan are accepted) |
 | **Primary commercial channel** | Unity Asset Store (first) |
-| **Reference crypto** | TypeScript `@manamesh/boardgameio-crypto` in [manamesh-games](https://github.com/cyotee/manamesh-games) |
+| **Reference crypto** | TypeScript `@cyotee/boardgameio-crypto` in [manamesh-games](https://github.com/cyotee/manamesh-games) (`packages/boardgameio-crypto`) |
 | **Last updated** | 2026-07-18 |
+
+---
+
+## 0. Requirements decisions (locked from clarification)
+
+These supersede earlier defaults where they conflict.
+
+| # | Topic | Decision |
+|---|--------|----------|
+| 1 | **First internal milestone** | C# **core** + **unit tests** + **Unity sample(s)** (local / offline / simulated multiplayer). Full multiplayer demo game is **later**. |
+| 2 | **Rust** | **After** C# is complete and **ready to publish**. No parallel Rust track until then. |
+| 3 | **API vs TS** | Consistency with boardgame.io-crypto is **nice-to-have**, not binding. **Drift freely** where C#/Unity idioms are clearer or safer. Different engine ⇒ different API surface is expected. |
+| 4 | **Language-native design** | Prefer C# types and patterns (`Span`/`ReadOnlySpan`, `readonly struct`, `IReadOnlyList`, secure random, etc.) over porting TS shapes 1:1. Card→point mapping and encodings may **intentionally differ** from TS when that improves this product. |
+| 5 | **Examples vs library design** | See §5.3. **Examples** cover full mental-poker loop, poker-shaped flow, and Merkle battleship. **Core library** stays game-agnostic (see layering). |
+| 6 | **Distribution** | **Unity Asset Store first** for the commercial Unity integration package. |
+| 7 | **Platforms** | **Editor, desktop, mobile, and WebGL** — aim for every platform Unity supports for a pure managed C# package. |
+| 8 | **Unity version floor** | Support **latest** Unity; choose the **oldest LTS still practical** without compromising design quality (no hard floor fixed until spike). Prefer pure managed C# to maximize platform reach. |
+| 9 | **Shuffle proofs** | **In scope and essential** — developers use them as integrity / anti-fraud signals. Must document real threat model (see §11). |
+| 10 | **Security assurance** | **No external audit budget.** Rely on extensive tests, threat-model docs, and honest claims. |
+| 11 | **Advanced modules vs publish** | Paillier, ZK, and threshold suite can land in **later implementation phases**, but they are **required before public publish** (Asset Store / commercial launch). |
+| 12 | **Licensing** | **Open core** (C# crypto, engine-agnostic) + **commercial Unity package** that integrates it. Same open core is reusable for Godot/Redot and other C# engines. |
+| 13 | **Branding** | **ManaMesh** brand for this line and future P2P/decentralized tech. Avoid “boardgame.io” in marketplace naming. |
+| 14 | **Golden vectors** | Optional test artifacts for regression / learning from TS — **not shared runtime code**. See §6.1. |
+| 15 | **Workflow** | Day-to-day work in this repo (`packages/fairplay-crypto` submodule); bump pointer in `manamesh-games`. |
+
+### Two different “done” bars
+
+| Bar | Meaning |
+|-----|---------|
+| **Milestone A — First shippable engineering bar** | C# core (P0/P1 fair-play modules) + tests + Unity samples (offline/simulated). Not necessarily public store listing. |
+| **Milestone B — Public publish bar** | Milestone A **plus** advanced modules (Paillier as productized, ZK as in-scope for publish claims, threshold suite) **plus** commercial Unity packaging, docs, and platform validation (Editor/desktop/mobile/WebGL). |
+
+Implementation plan must schedule work so B is not mistaken for A.
 
 ---
 
@@ -15,21 +49,20 @@
 
 Competitive multiplayer card and board games need **provably fair** dealing and reveal when peers do not trust a central dealer or each other. Browser/ManaMesh already has a TypeScript stack for this (`boardgameio-crypto`: mental poker / SRA, keychain admission, Merkle, threshold primitives, etc.).
 
-Native and multi-engine studios (especially **Unity**) cannot consume that package cleanly. They need the same *ideas* and, where possible, the same *wire semantics*, packaged for their runtimes—without dragging in boardgame.io or a browser-only stack.
+Native and multi-engine studios (especially **Unity**) cannot consume that package cleanly. They need the same *class of capabilities*, packaged for C# engines—without dragging in boardgame.io or a browser-only stack.
 
 ---
 
 ## 2. Product vision
 
-Ship **engine-agnostic fair-play cryptography** as two first-class cores:
+Ship **engine-agnostic fair-play cryptography** under the **ManaMesh** brand:
 
-1. **C# core** — best path for Unity Marketplace and C#-first Godot/Redot users  
-2. **Rust core** — best path for native plugins, GDExtension/GDScript, CLI/audit tools, optional WASM, stronger “single audited binary” narrative  
-
-Both cores implement the **same protocol math and encodings**, validated by **shared golden vectors** (exported from / kept in lockstep with the TypeScript reference). Engine samples and multiplayer glue are **adapters**, not part of the pure crypto cores.
+1. **C# open core first** (`ManaMesh.Crypto`) — Unity Asset Store integration package depends on it; Godot/Redot C# reuse the same core later  
+2. **Rust core later** — only after C# is publish-ready; native/GDExtension/CLI/WASM cohort  
 
 **Product framing (marketplace):**  
-“Fair multiplayer card games without a trusted dealer” — mental poker / cooperative decrypt toolkit — **not** “boardgame.io for Unity.”
+ManaMesh FairPlay — fair multiplayer card/board crypto without a trusted dealer.  
+**Not** “boardgame.io for Unity.”
 
 ---
 
@@ -37,64 +70,93 @@ Both cores implement the **same protocol math and encodings**, validated by **sh
 
 ### 3.1 Product goals
 
-- Enable multi-party **commutative encryption (SRA)** decks: key exchange → layered encrypt → shuffle → deal → cooperative peel/reveal  
-- Enforce **public-key keychain admission** (curve checks, uniqueness, no shared seat keys under strict policy)  
-- Keep **private keys off the wire and out of shared game state** (API and samples must make the correct path the default)  
-- Provide **Merkle commitments** and related integrity helpers for hidden placement / board-style games  
-- Offer a clear path to **threshold / HE-style** primitives (Feldman DKG, EC ElGamal-style ops, DLEQ, Shamir) as later modules  
-- Support **Unity first**, then Godot, then Redot, without rewriting crypto per engine  
-- Serve **two user cohorts** with dual projects rather than forcing one language on everyone  
+- Multi-party **commutative encryption (SRA)** decks: key exchange → layered encrypt → shuffle → deal → cooperative peel/reveal  
+- **Public-key keychain admission** (curve checks, uniqueness policies)  
+- **Private keys stay local** — APIs and samples make the safe path the default  
+- **Merkle commitments** for hidden placement / board-style games  
+- **Shuffle integrity proofs** available as a first-class library feature (with honest threat model)  
+- **Threshold / HE / ZK modules** before **public** publish  
+- **Unity Asset Store** commercial package first; open core reusable on other C# engines  
+- **ManaMesh** brand continuity  
 
 ### 3.2 Engineering goals
 
-- **Pure crypto cores**: no UnityEngine, no Godot API, no boardgame.io types inside core libraries  
-- **Behavioral parity** with the TypeScript reference for in-scope modules (via vectors + documented algorithms)  
-- **Interoperability**: optional cross-runtime play/verify (e.g. browser table ↔ Unity client) when encodings match  
-- Document security limits honestly (e.g. shuffle helpers vs full ZK shuffle proofs)  
+- **Pure crypto core**: no `UnityEngine`, no Godot API, no boardgame.io types  
+- **Idiomatic C#** over TS API cloning  
+- **Extensive automated tests** as primary assurance (no paid audit)  
+- Platform-friendly: pure managed code preferred so Editor / desktop / mobile / WebGL share one implementation  
+- Commercial Unity layer is thin integration + samples + docs, not a second crypto implementation  
 
 ### 3.3 Business goals
 
-- Sellable **Unity Asset Store** package (docs + sample scene + clear license)  
-- Secondary distribution for Godot/Redot (asset library / GitHub releases / paid support as decided later)  
-- Do not block open collaboration on specs and vectors  
+- Open-source core to grow adoption and enable non-Unity C# engines  
+- Paid / commercial **Unity integration package** on the Asset Store  
+- Rust product line only after C# publish path is solid  
 
 ---
 
-## 4. Non-goals (v1 and explicit exclusions)
+## 4. Non-goals
 
 | Non-goal | Rationale |
 |----------|-----------|
-| Replace `@manamesh/boardgameio-crypto` for web/boardgame.io | TS remains the browser/ManaMesh reference |
-| Port boardgame.io `CryptoPlugin` 1:1 | Engine multiplayer stacks differ; ship pure crypto + integration guides |
-| Full snarkjs / Circom parity in v1 | ZK is a separate product phase; JS-centric today |
-| Real-money gambling features | Legal/product risk; fair-play skill games only in messaging |
-| Hand-rolled secp256k1 curve arithmetic | Depend on maintained libs (NBitcoin.Secp256k1, libsecp256k1, `k256`, etc.) |
-| Single shared runtime for all engines on day one | Dual cores by design; vectors unify behavior |
-| Claiming full ZK shuffle / production Paillier from demo-sized code | Do not overclaim vs current TS reference maturity |
+| Replace `@cyotee/boardgameio-crypto` for web/boardgame.io | TS remains the browser/ManaMesh web reference |
+| Port boardgame.io `CryptoPlugin` 1:1 | Engine multiplayer stacks differ |
+| Bit-identical wire format with TS | Drift allowed/desired; optional golden vectors only for regression learning |
+| Full multiplayer demo game in Milestone A | Explicitly later |
+| Rust work before C# publish-ready | Sequencing decision |
+| External security audit before launch | No budget; testing + docs instead |
+| Real-money gambling features | Legal/product risk |
+| Hand-rolled secp256k1 | Use maintained libraries |
+| Putting poker/battleship domain types in the open core | Domain stays in samples (see §5.3) |
 
 ---
 
-## 5. Users and use cases
+## 5. Users, use cases, and sample strategy
 
-### 5.1 Primary personas
+### 5.1 Personas
 
-| Persona | Needs | Preferred core |
-|---------|--------|----------------|
-| **Unity multiplayer studio** | Asset Store package, C# API, Mirror/Netcode/Fish-Net samples | C# |
-| **Godot C# studio** | Same managed API as Unity where possible | C# |
-| **Godot GDScript / no-C#** | GDExtension or plugin without Mono requirement | Rust |
-| **Security-conscious / auditor** | One native lib, CLI verify, clear threat model | Rust |
-| **ManaMesh / hybrid table** | Wire-compatible with TS crypto | Either (vectors) |
-| **Tooling author** | Offline verify peels, commitments, deck integrity | Rust (CLI) or C# |
+| Persona | Needs |
+|---------|--------|
+| Unity studio | Asset Store package, C# API, clear samples, multiplayer-agnostic docs |
+| C# multi-engine studio | Open core without Unity coupling (Godot/Redot later) |
+| Protocol-minded developer | Keychain, peels, shuffle integrity, Merkle — not a full game engine |
+| ManaMesh web developer | Separate TS package; optional conceptual alignment only |
 
-### 5.2 Core use cases
+### 5.2 Core use cases (library)
 
-1. **Mental poker deal** — N players add encryption layers; deck shuffled under ciphertext; hands dealt still multi-layer; cooperative reveal peels layers  
-2. **Keychain seat admission** — publish compressed public keys only; reject invalid curve points, duplicates, replace-under-strict-policy  
-3. **Client-side encrypt binding** — local private key must match published public key before building ciphertexts  
-4. **Merkle commit / open** — bind hidden board or loadout; open with proofs  
-5. **Escrow / threshold (later)** — Shamir split of material; DKG / aggregate decrypt patterns for advanced demos  
-6. **Cross-runtime verify (stretch)** — Unity produces peel share; TS host verifies structure and completes reveal  
+1. Mental poker deal/reveal loop  
+2. Keychain seat admission  
+3. Client-side encrypt binding (sk matches published pk)  
+4. Merkle commit/open  
+5. Shuffle commit → reveal/verify integrity  
+6. (Publish bar) threshold, Paillier, ZK helpers  
+
+### 5.3 What “headline sample” means (clarification)
+
+**Headline / example samples** = **usage demos** that teach the library: scenes or small projects that call the API end-to-end. They are **not** the core product API.
+
+You asked for three examples:
+
+| Example | What it demonstrates |
+|---------|----------------------|
+| **Full mental-poker loop** | Keychain admit → layered encrypt → shuffle + proof material → deal → cooperative peel/reveal |
+| **Poker-shaped flow** | Same primitives in a Hold’em-*shaped* sequence (blinds/order optional; not a full rules engine) |
+| **Merkle battleship** | Commit board/placement → challenge/open with Merkle proofs |
+
+**Full multiplayer demo game** (real netcode, matchmaking, production UX) remains **out of Milestone A**.
+
+### 5.4 Library layering: how much game-specific structure is allowed
+
+| Layer | Package / area | Allowed domain terms | Forbidden |
+|-------|----------------|----------------------|-----------|
+| **L0 Open core** | `ManaMesh.Crypto` | Crypto/protocol nouns: key, keychain, encrypted card/blob, layer, peel, commitment, shuffle proof, Merkle tree/proof, policy | Poker hand ranks, community cards, battleship grids, boardgame.io phases, `INVALID_MOVE` |
+| **L1 Optional recipes** | `ManaMesh.Crypto.Recipes` or `...MentalPoker` helpers | Generic multi-party deck flow helpers (seat id as string/int, ordered participants) | Hard-coded “Texas Hold’em” rules |
+| **L2 Unity commercial** | Asset Store package | MonoBehaviours, ScriptableObjects, inspector UX, sample scenes | Reimplementing crypto math |
+| **L3 Examples** | `samples/` | Poker-shaped UI labels, battleship board, didactic game terms | Leaking into L0 public API |
+
+**Principle:** The open core must stay **game-agnostic** so Godot/Redot and non-card games can reuse it. Poker and battleship live in **examples** (and maybe thin recipe helpers), not in core type names.
+
+If a helper is useful in many games (e.g. “N parties each add one encryption layer”), it belongs in L1 with neutral names (`ParticipantId`, `LayeredCiphertext`), not `HoleCard` / `ShipCell`.
 
 ---
 
@@ -102,259 +164,262 @@ Both cores implement the **same protocol math and encodings**, validated by **sh
 
 | Concern | Decision |
 |---------|----------|
-| Role of TS package | **Behavioral reference** and production web implementation |
-| This repo | **Multi-engine product** (C# + Rust dual projects) |
-| Monorepo link | This repo is a **submodule** of `manamesh-games` so agents/devs can open TS reference and engine work side by side |
-| Naming | Product name **FairPlay Crypto**; avoid “boardgameio” in marketplace title |
-| Plugin layer | TS `CryptoPlugin` stays boardgame.io-specific; engines get **guides + samples**, not a fake plugin clone |
-| Drift control | Shared **golden vectors** + algorithm notes; CI on both cores against the same vectors |
+| Role of TS package | **Inspiration and behavioral reference** for algorithms and policies — not a binding API contract |
+| This repo | **ManaMesh multi-engine product** (C# first, Rust later) |
+| Monorepo link | Submodule of `manamesh-games` for side-by-side reference |
+| Naming | **ManaMesh** brand; no “boardgame.io” in store title |
+| API parity | **Not required** — idiomatic C# wins |
+| Shared runtime code | **None** — full reimplementation |
 
-Reference modules to port by priority (from TS package map):
+### 6.1 What “vector ownership” means (clarification)
 
-| Priority | Module area | Notes |
-|----------|-------------|--------|
-| P0 | Mental poker SRA, types (`EncryptedCard`, layers), deck helpers | Marketplace MVP |
+You are **not** sharing C# and TypeScript **runtime code**. Reimplementation is complete.
+
+**Golden vectors** (if we use them) are only **test data files**, for example:
+
+```json
+{
+  "name": "sra_double_encrypt_decrypt",
+  "privateKeys": ["…"],
+  "cardId": "AS",
+  "ciphertextAfterTwoLayers": "…",
+  "layers": 2
+}
+```
+
+Purpose:
+
+- Catch regressions inside the **C#** suite (“did this refactor break peel?”)  
+- Optionally compare against TS while learning the algorithms during port  
+- Later: optional cross-checks if you ever want browser↔engine interop  
+
+They are **not**:
+
+- A shared library  
+- A requirement that C# encodings match TS forever  
+- Something users ship in production games  
+
+**Decision for this product:** vectors are **optional internal tooling**. Prefer extensive **property-based and scenario tests in C#**. Importing TS fixtures is allowed during early port for confidence, then C# owns its suite. No ongoing “vector ownership” process is required unless we later choose strict interop.
+
+### 6.2 Module map (C# first)
+
+| Phase | Module area | Notes |
+|-------|-------------|--------|
+| P0 | SRA mental poker, layered ciphertext types, deck helpers | Milestone A core |
 | P0 | Keychain + policies | Safety critical |
-| P0 | secp256k1 validation / identity helpers | Shared foundation |
-| P1 | Commitments + shuffle integrity helpers | Document non-ZK limits |
-| P1 | Merkle, SHA-256, stable canonical encoding | Placement / integrity |
-| P2 | Shamir SSS | Escrow patterns |
-| P2 | ECDSA, EC ElGamal exp, Feldman DKG, DLEQ | Threshold suite |
-| P3 | Paillier | Only if upgraded beyond demo sizing, or labeled demo |
-| Later | ZK range proofs | Separate initiative |
+| P0 | secp256k1 via maintained library + validation | Foundation |
+| P1 | Commitments + **shuffle proofs** | Essential for A; honest threat model |
+| P1 | Merkle, hashing, canonical encoding | Battleship-style examples |
+| A extras | Unity samples (3 examples), commercial package skeleton | Milestone A |
+| P2 | Shamir SSS | Before public publish |
+| P2 | ECDSA, EC ElGamal-style, Feldman DKG, DLEQ | Threshold suite; before publish |
+| P3 | Paillier | Productized or clearly scoped; before publish |
+| P3 | ZK (range / stronger shuffle as designed) | Before publish claims that need it |
+| Post-publish | Rust core | After C# publish-ready |
 
 ---
 
-## 7. Dual-project architecture (decision)
-
-### 7.1 Decision summary
-
-We adopt a **hybrid as dual projects**, not a single language with afterthought bindings:
+## 7. Dual-project architecture (sequenced)
 
 ```
-                    ┌──────────────────────────────┐
-                    │  Spec + golden vectors       │
-                    │  (shared contract)           │
-                    └──────────────┬───────────────┘
-               ┌───────────────────┼───────────────────┐
-               ▼                   ▼                   ▼
-        ┌─────────────┐     ┌─────────────┐     ┌─────────────┐
-        │ C# core     │     │ Rust core   │     │ TS reference│
-        │ (product A) │     │ (product B) │     │ (ManaMesh)  │
-        └──────┬──────┘     └──────┬──────┘     └─────────────┘
-               │                   │
-    Unity / Godot C# / Redot    GDExtension / native
-    Asset Store packaging       plugin / CLI / WASM
+Phase now → C# publish-ready
+┌─────────────────────────────────────┐
+│  ManaMesh.Crypto (open, C#)         │
+│  + tests + algorithm docs           │
+└─────────────────┬───────────────────┘
+                  │
+     ┌────────────┴────────────┐
+     ▼                         ▼
+ Unity commercial package    Future: Godot/Redot C#
+ (Asset Store)               (same core)
+     │
+     ▼
+ samples: mental poker / poker-shaped / merkle battleship
+ (offline / simulated multiplayer first)
+
+Later → after C# ready to publish
+┌─────────────────────────────────────┐
+│  ManaMesh.Crypto (Rust)             │
+│  GDExtension / CLI / native         │
+└─────────────────────────────────────┘
 ```
 
-### 7.2 Why dual (pros we accept)
+### 7.1 Language notes
 
-| Benefit | Detail |
-|---------|--------|
-| Serve both cohorts | Managed C# users and native/GDScript/security users |
-| Marketplace speed | C# path can ship Unity pure managed package without native plugin matrix |
-| Long-term core | Rust path supports one audited binary, GDExtension, CLI, optional WASM |
-| Risk isolation | A packaging failure on Asset Store does not block Rust releases (and vice versa) |
-| Honest packaging | Each core uses idiomatic distribution for its ecosystem |
+**C# (active):** Unity + multi-engine managed path; pure managed for max platform coverage.  
+**Rust (deferred):** Start only when C# is publish-ready.
 
-### 7.3 Costs we accept
+### 7.2 Rules for the C# core
 
-| Cost | Mitigation |
-|------|------------|
-| Two implementations to maintain | Golden vectors as single source of behavioral truth; shared algorithm doc |
-| Temporary feature lag between cores | PRD phases: C# leads marketplace MVP; Rust tracks P0 then catches up |
-| No shared source with TS | Vectors + optional cross-language tests; not a goal to auto-transpile |
-| More repo structure / CI | Clear layout: `spec/`, `csharp/`, `rust/`, `vectors/`, `docs/` (exact tree in implementation plan) |
-
-### 7.4 Language tradeoffs (recorded)
-
-#### C# core
-
-**Pros:** Unity-native; faster Asset Store MVP; shared assembly for Unity + Godot C# + Redot C#; simpler buyer DX; avoid day-one native plugin matrix.  
-**Cons:** Weaker single-binary multi-language story; secret hygiene needs discipline (GC, prefer bytes over long-lived secret strings); GDScript users need another path; dual maintenance vs TS.
-
-#### Rust core
-
-**Pros:** Strong multi-runtime story; security narrative; GDExtension without C#; CLI/audit tools; performance; natural home for heavier/ZK work later.  
-**Cons:** Unity native plugin friction (per-platform binaries, IL2CPP, WebGL pain); slower MVP; FFI surface; higher CI/support cost.
-
-#### Hybrid dual-project (chosen)
-
-**Pros:** Best of both user bases; commercial and “serious native” tracks; vectors keep interoperability.  
-**Cons:** Explicit dual maintenance; need strict process so cores do not diverge silently.
-
-### 7.5 Rules that apply to both cores
-
-1. **Never** put private keys in shared multiplayer state or RPC/move payloads — ciphertexts / peels / commitments only  
-2. **Never** depend on engine types inside `core`  
-3. **Never** invent secp256k1 — use maintained libraries  
-4. **Always** admit public keys through keychain-equivalent policy APIs  
-5. **Always** bind local encrypt key to published public key on the client before submitting layers  
-6. **Always** document what is integrity vs zero-knowledge  
-7. Prefer **byte-oriented secrets** in public APIs; hex only at serialization boundaries  
+1. Never put private keys in shared multiplayer state or network payloads — ciphertexts / peels / commitments only  
+2. No engine types in `ManaMesh.Crypto`  
+3. No hand-rolled secp256k1  
+4. Keychain-style admission for public keys  
+5. Client-side bind: local sk matches published pk before encrypt  
+6. Document integrity vs zero-knowledge honestly  
+7. Prefer byte-oriented secrets; hex only at boundaries  
 
 ---
 
-## 8. Engine strategy
+## 8. Engine and platform strategy
 
-| Priority | Engine | v1 approach | Notes |
-|----------|--------|-------------|--------|
-| 1 | **Unity** | C# core + sample scene(s) + multiplayer-agnostic docs | Asset Store primary; optional later native plugin wrapping Rust |
-| 2 | **Godot 4** | C# package reusing C# core; Rust GDExtension for GDScript path | Two Godot offerings over time is OK |
-| 3 | **Redot** | Same artifacts as Godot family with compatibility matrix | Not a third crypto port |
+| Priority | Target | Approach |
+|----------|--------|----------|
+| 1 | **Unity** | Commercial Asset Store package + samples; pure C# core |
+| 2 | **Godot 4 C# / Redot** | Same open core; separate packaging later |
+| 3 | **Rust hosts** | After C# publish-ready |
 
-**Multiplayer frameworks:** document patterns for popular stacks (e.g. Mirror, Netcode for GameObjects, Fish-Net, Godot MultiplayerAPI). Cores remain transport-agnostic.
+**Unity platforms (goal):** Editor, standalone desktop, iOS, Android, WebGL (and other Unity targets where pure managed code runs).  
+**Multiplayer:** Milestone A samples use **local/simulated** multi-party flows. Real netcode demos later. Docs stay transport-agnostic (Mirror / Netcode / custom).
+
+**Unity version:** Target latest; pick oldest LTS that does not force design compromises (decided in implementation spike).
 
 ---
 
-## 9. Scope phases
+## 9. Scope phases (aligned to two done bars)
 
-Phases are product milestones, not a commitment to calendar dates until the implementation plan assigns them.
+### Phase 0 — Spec & project bootstrap
 
-### Phase 0 — Spec & vectors (blocking)
+- Repo layout: `csharp/`, `docs/`, `samples/`, optional `vectors/`  
+- Algorithm notes for P0/P1 (can diverge from TS)  
+- Package naming, solution structure, test project  
+- Unity version / .NET target spike for mobile + WebGL  
 
-- Algorithm and encoding notes for P0 modules (SRA, keychain, card point mapping, hex/point formats)  
-- Export **golden vectors** from TS reference (or dual-authored with TS parity tests)  
-- Public API sketch for C# and Rust (names may differ; semantics must match)  
-- Threat model + security disclaimer draft (for store listing)  
+### Phase 1 — C# core P0 + tests
 
-### Phase 1 — C# core MVP + Unity package
+- SRA, keychain, curve validation, deck/layer helpers  
+- Extensive unit + scenario tests  
 
-- SRA encrypt/decrypt/layers/deck helpers  
-- Keychain policies (strict mental-poker default)  
-- secp256k1 validation helpers  
-- Unit tests vs golden vectors  
-- Unity sample: multi-seat key exchange → encrypt layers → cooperative reveal (can be local/simulated network first)  
-- Documentation for “prepare locally, send ciphertexts only”  
+### Phase 2 — C# core P1 + shuffle proofs + Merkle
 
-### Phase 2 — C# P1 modules + Godot C#
+- Commitments, shuffle proof API, Merkle  
+- Threat-model doc for shuffle (essential for anti-fraud messaging)  
 
-- Commitments / shuffle integrity helpers (honest labeling)  
-- Merkle + hashing + canonical encoding  
-- Godot 4 C# sample reusing core assembly  
-- Redot smoke packaging  
+### Phase 3 — Milestone A: Unity commercial package + samples
 
-### Phase 3 — Rust core P0/P1 parity
+- Open core packaged for UPM/Asset Store consumption  
+- Three samples: mental-poker loop, poker-shaped, Merkle battleship  
+- Offline / simulated multi-party only  
+- Platform smoke: Editor + at least one desktop; plan mobile/WebGL validation  
 
-- Same P0 (and then P1) modules in Rust  
-- CLI: verify vector file / peel structure  
-- GDExtension prototype for GDScript  
-- Optional: Unity native plugin wrapping Rust (only if demand)  
+### Phase 4 — Advanced modules (required before public publish)
 
-### Phase 4 — Advanced modules
+- Shamir, threshold suite, Paillier (product bar), ZK as required for publish claims  
+- Expand tests accordingly  
 
-- Shamir, threshold suite (DKG, ElGamal-style, DLEQ, ECDSA as applicable)  
-- Paillier only with explicit security level decision  
-- Cross-runtime interoperability demo (TS ↔ C# or TS ↔ Rust)  
+### Phase 5 — Milestone B: Public publish
 
-### Phase 5 — ZK / research track (optional product line)
+- Asset Store submission readiness  
+- Docs, licensing, security/limitations section  
+- Platform matrix validation (desktop, mobile, WebGL as supported)  
 
-- Range proofs / shuffle ZK as separate packaging and claims  
-- Likely Rust-first native/WASM; not required for mental-poker MVP  
+### Phase 6 — Post-publish
+
+- Full multiplayer demo game (optional product)  
+- Godot/Redot C# packaging  
+- **Rust core** project start  
 
 ---
 
 ## 10. Success metrics
 
-| Metric | Target (planning-level) |
-|--------|-------------------------|
-| Vector parity | 100% of P0 vectors pass on C# and Rust when each core claims P0 complete |
-| Unity MVP | Installable package + sample completes encrypted deal/reveal without private keys in network mock |
-| Safety defaults | Public APIs do not require callers to pass long-term private keys into “shared state” helpers |
-| Docs honesty | Store/README do not claim ZK or production HE beyond implemented guarantees |
-| Dual-core lag | After Phase 3, P0 feature lag between C# and Rust is zero for released tags |
+| Metric | Target |
+|--------|--------|
+| Milestone A | Core tests green; three samples runnable in Editor without private keys in “network” mock payloads |
+| Shuffle proofs | API usable from samples; docs state what is / is not detected |
+| Platform | Pure managed path; WebGL/mobile builds not blocked by native plugins |
+| Milestone B | Advanced modules present; store package complete; no ZK/HE overclaims |
+| Open core reuse | Zero `UnityEngine` references in `ManaMesh.Crypto` |
 
 ---
 
-## 11. Risks and mitigations
+## 11. Security & shuffle-proof honesty
 
-| Risk | Impact | Mitigation |
-|------|--------|------------|
-| Core divergence | Fairness bugs, broken interop | Golden vectors in CI; release only when vectors green |
-| Overclaimed crypto | Reputation / legal | Explicit security section; no ZK claims without proofs |
-| Asset Store friction | Delayed revenue | Pure C# v1; native plugins optional later |
-| Dual maintenance burnout | Stalled Rust or C# | Phase Rust after C# MVP; shared spec reduces re-design |
-| Secret leakage in samples | User copy-paste vulns | Sample review checklist; API names that push prepare-local pattern |
-| hash-to-curve / card map mismatch | Cross-engine desync | Vectors for every card ID → point mapping rule |
-| Demo Paillier shipped as secure | User harm | Exclude or hard-label demo; upgrade or omit |
+### 11.1 Testing as assurance
+
+- Unit tests, multi-party scenario tests, negative tests (bad keys, bad peels, duplicate keychain entries)  
+- Fuzz / property tests where useful (permutations, layer counts)  
+- No external audit planned pre-launch  
+
+### 11.2 Shuffle proofs — what “anti-cheat” can mean
+
+The TypeScript reference uses **commit-and-reveal**, not mid-game zero-knowledge shuffle proofs:
+
+- **During play:** permutation can stay hidden under commitment  
+- **After reveal:** permutation is checked against the commitment  
+- **Detects:** shuffler changing the permutation after committing; inconsistent open  
+- **Does not (by itself) detect:** all malicious deviation during play; does not give ZK privacy of the permutation forever  
+
+**Product requirement:** Ship shuffle-proof APIs as **essential integrity tools**.  
+**Documentation requirement:** Call them **integrity / commit-reveal anti-fraud**, not “ZK anti-cheat,” unless/until Phase 4 delivers true ZK shuffle (or equivalent) and claims are upgraded.
+
+Stronger ZK shuffle may be part of **Milestone B** if publish messaging needs mid-game guarantees beyond commit-reveal.
 
 ---
 
-## 12. Licensing & distribution (direction, not final)
+## 12. Licensing & distribution
 
-To be finalized in the implementation plan / legal pass:
-
-- **Spec + vectors:** prefer open (e.g. MIT/Apache) so both cores and TS stay aligned  
-- **C# Unity package:** commercial Asset Store listing and/or dual license  
-- **Rust crate:** open or dual; CLI free; paid support optional  
-- Align with existing MIT on `boardgameio-crypto` where code is ported with attribution  
-
-No secrets, private keys, or proprietary third-party card IP in this repo.
+| Artifact | Intent |
+|----------|--------|
+| `ManaMesh.Crypto` (C# open core) | Open source (MIT or Apache-2.0 — finalize in plan) |
+| Spec / docs | Open |
+| Unity commercial package | Commercial Asset Store (integrates open core) |
+| Samples | Prefer open or “usable with package”; finalize with legal pass |
+| Rust (later) | TBD; default open core parallel |
 
 ---
 
 ## 13. Repository layout (planned)
 
-Exact tree may be refined in the implementation plan; intended shape:
-
 ```
-fairplay-crypto/
-├── PRD.md                 # this document
+fairplay-crypto/                 # repo name may stay; product brand is ManaMesh
+├── PRD.md
 ├── README.md
-├── docs/                  # threat model, algorithms, engine guides
-├── spec/                  # normative encoding + protocol notes
-├── vectors/               # golden test vectors (shared)
-├── csharp/                # C# solution / core + tests
-├── rust/                  # Rust workspace / core + tests
+├── docs/
+│   ├── threat-model.md
+│   ├── algorithms/
+│   └── unity-integration.md
+├── csharp/
+│   ├── ManaMesh.Crypto/           # open core
+│   ├── ManaMesh.Crypto.Tests/
+│   └── ManaMesh.Crypto.Recipes/   # optional neutral helpers
+├── unity/
+│   └── ManaMesh.FairPlay.Unity/   # commercial integration package
 ├── samples/
-│   ├── unity/             # Unity sample project or package samples
-│   ├── godot/             # Godot C# / GDExtension samples
-│   └── redot/             # packaging notes or sample
-└── tools/                 # vector export/import, CI helpers
+│   ├── MentalPokerLoop/
+│   ├── PokerShaped/
+│   └── MerkleBattleship/
+├── vectors/                       # optional fixtures only
+└── rust/                          # empty / placeholder until Phase 6
 ```
 
 ---
 
-## 14. Dependencies on the monorepo
+## 14. Open questions (remaining)
 
-When this repo is a submodule of `manamesh-games` (e.g. `packages/fairplay-crypto`):
-
-| Path | Use |
-|------|-----|
-| `packages/boardgameio-crypto` | TS reference implementation and tests |
-| `.grok/skills/boardgameio-crypto` | Agent rules for mental poker / keychain (web stack) |
-| Game packages (poker, timestreams, …) | Real-world protocol usage patterns |
-
-Submodule consumers should still treat **this repo’s `spec/` + `vectors/`** as the multi-engine contract once they exist; until then, TS tests are the de facto oracle.
+1. Final Asset Store display name and open-core NuGet id (`ManaMesh.Crypto` vs alternate)  
+2. Exact open-source license (MIT vs Apache-2.0)  
+3. Unity LTS floor after platform spike  
+4. Whether Milestone B requires **true ZK shuffle** or commit-reveal + other ZK (e.g. range) is enough for store claims  
+5. Paillier: production parameter sizes vs “supported module with documented limits”  
+6. Commercial package pricing / EULA (out of engineering plan)  
 
 ---
 
-## 15. Open questions (resolve in implementation plan)
-
-1. Final product / package names on Asset Store and NuGet/crates.io  
-2. Exact secp256k1 dependencies per language  
-3. Whether card-point derivation is hash-to-curve or fixed lookup tables per game deck  
-4. Minimum Unity / Godot / .NET versions  
-5. License text for dual commercial + open tracks  
-6. Whether Rust Unity plugin is ever in-scope or GDExtension-only for native  
-7. Process for proposing vector changes (TS-first vs dual PR)  
-8. Support policy for WebGL / consoles  
-
----
-
-## 16. Acceptance criteria for leaving “planning only”
+## 15. Acceptance criteria for leaving planning
 
 Implementation may begin when:
 
-- [ ] This PRD is accepted (or revised with explicit deltas)  
-- [ ] An **implementation plan** exists covering Phase 0–1 tasks, repo bootstrap, CI, and first Unity sample scope  
-- [ ] P0 module list and non-goals are unchanged or explicitly re-scoped in that plan  
-- [ ] Ownership of golden-vector export from TS is assigned  
+- [x] Clarifying requirements captured in this PRD (§0)  
+- [ ] **Implementation plan** accepted for Phases 0–3 (Milestone A), with Phases 4–5 called out as publish gate  
+- [ ] Package naming confirmed enough to scaffold solution folders  
+- [ ] Shuffle threat-model wording accepted for docs  
 
 ---
 
-## 17. Document history
+## 16. Document history
 
 | Date | Change |
 |------|--------|
-| 2026-07-18 | Initial PRD: dual C#/Rust projects, Unity→Godot→Redot, reference to boardgameio-crypto, hybrid architecture decisions |
+| 2026-07-18 | Initial PRD: dual C#/Rust, Unity→Godot→Redot, hybrid architecture |
+| 2026-07-18 | Requirements lock: ManaMesh brand, C# first, API drift OK, three samples, Asset Store first, platforms, publish gate includes advanced modules, open core + commercial Unity, vectors clarified as optional tests only |

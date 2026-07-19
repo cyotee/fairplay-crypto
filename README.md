@@ -1,40 +1,43 @@
-# FairPlay Crypto
+# ManaMesh FairPlay Crypto
 
-Multi-engine **fair-play cryptography** for multiplayer card and board games: mental poker (SRA), public-key keychain admission, Merkle commitments, threshold helpers, and related primitives.
-
-This repository hosts **dual core projects** (C# and Rust) so game studios can pick the runtime that fits their engine and threat model. Wire formats and golden test vectors keep both cores interoperable with each other and with the TypeScript reference implementation.
+Multi-engine **fair-play cryptography** under the **ManaMesh** brand: mental poker (SRA), public-key keychain admission, Merkle commitments, shuffle integrity proofs, and (before public publish) threshold / HE / ZK modules.
 
 ## Status
 
 **Planning.** Implementation starts after the PRD and implementation plan are agreed.
 
-See **[PRD.md](./PRD.md)** for product goals, dual-core decisions, engine targets, and phased scope.
+See **[PRD.md](./PRD.md)** for product goals, locked requirements, layering, and phased scope.
 
-## Reference implementation
+## Product shape
 
-The browser / boardgame.io-oriented TypeScript package lives in the ManaMesh monorepo:
+| Piece | Role |
+|-------|------|
+| **`ManaMesh.Crypto`** | Open-source, engine-agnostic **C#** core (no Unity types) |
+| **ManaMesh FairPlay for Unity** | **Commercial** Unity Asset Store package (integration + samples) |
+| **Rust core** | **Later**, only after C# is ready to publish |
+| **Godot / Redot C#** | Reuse the same open C# core (after Unity path) |
 
-- Package: `@manamesh/boardgameio-crypto` / `@cyotee/boardgameio-crypto`
-- Monorepo path (when checked out as a submodule consumer): `packages/boardgameio-crypto`
-- Upstream monorepo: [manamesh-games](https://github.com/cyotee/manamesh-games)
+## Reference (TypeScript)
 
-That package is the **behavioral reference** (algorithms, policies, encodings). This repo does **not** replace it for the web/boardgame.io stack; it extends the same design to Unity, Godot, Redot, and native toolchains.
+Browser / boardgame.io stack (separate product, inspiration only):
 
-## Dual cores (planned)
+- Package: `@cyotee/boardgameio-crypto`
+- Monorepo path: `packages/boardgameio-crypto` in [manamesh-games](https://github.com/cyotee/manamesh-games)
 
-| Core | Primary users | Packaging |
-|------|---------------|-----------|
-| **C#** | Unity Asset Store, Godot C#, Redot C# | Managed library, pure C# preferred for v1 |
-| **Rust** | GDExtension, CLI/auditors, native plugins, optional WASM | Native library + thin engine bindings |
+The C# work is a **reimplementation**. APIs may diverge; there is no shared runtime code with TypeScript.
 
-Correctness contract: **algorithm spec + shared golden vectors**, not “one language only.”
+## Milestone bars
 
-## Engines (priority order)
+1. **Milestone A** — C# core + tests + Unity samples (offline / simulated multiplayer)  
+2. **Milestone B (public publish)** — A + advanced modules (threshold, Paillier, ZK as required) + Asset Store readiness + platform validation  
 
-1. **Unity** — commercial channel (Asset Store)
-2. **Godot 4** — C# package; GDExtension via Rust core
-3. **Redot** — treat as Godot-family packaging, not a third rewrite
+## Platforms (Unity)
+
+Goal: **Editor, desktop, mobile, WebGL** (and other Unity targets) via **pure managed C#** where possible.
 
 ## License
 
-TBD in PRD / implementation plan (likely dual track: open core + commercial engine packages). Placeholder: see repository settings after first release decision.
+- Open core: open source (exact license TBD in plan)  
+- Unity integration package: commercial Asset Store  
+
+See PRD §12.
