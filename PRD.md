@@ -8,7 +8,7 @@
 | **Status** | Planning (no implementation until PRD + implementation plan are accepted) |
 | **Primary commercial channel** | Unity Asset Store (first) |
 | **Reference crypto** | TypeScript `@cyotee/boardgameio-crypto` in [manamesh-games](https://github.com/cyotee/manamesh-games) (`packages/boardgameio-crypto`) |
-| **Last updated** | 2026-07-18 |
+| **Last updated** | 2026-07-19 |
 
 ---
 
@@ -33,6 +33,8 @@ These supersede earlier defaults where they conflict.
 | 13 | **Branding** | **ManaMesh** brand for this line and future P2P/decentralized tech. Avoid “boardgame.io” in marketplace naming. |
 | 14 | **Golden vectors** | Optional test artifacts for regression / learning from TS — **not shared runtime code**. See §6.1. |
 | 15 | **Workflow** | Day-to-day work in this repo (`packages/fairplay-crypto` submodule); bump pointer in `manamesh-games`. |
+| 16 | **Netcode** | **Bring-your-own-netcode.** Core and commercial package do not depend on Mirror/NGO/Fish-Net/etc. Ship protocol DTOs + optional **transport adapter interfaces**; samples use an in-process simulator. Optional official adapters are post-A and never required. |
+| 17 | **Marketplace positioning** | **P2P / multiplayer cryptography for securing secrets and verifying fairness in any game genre.** Not a gambling product; not a cryptocurrency product. Listing copy must conform to Asset Store policies (researched in implementation Phase 0). |
 
 ### Two different “done” bars
 
@@ -61,8 +63,8 @@ Ship **engine-agnostic fair-play cryptography** under the **ManaMesh** brand:
 2. **Rust core later** — only after C# is publish-ready; native/GDExtension/CLI/WASM cohort  
 
 **Product framing (marketplace):**  
-ManaMesh FairPlay — fair multiplayer card/board crypto without a trusted dealer.  
-**Not** “boardgame.io for Unity.”
+**ManaMesh Fairplay** — cryptography for securing secrets and verifying integrity among untrusted peers in multiplayer/P2P games (any genre).  
+**Not** “boardgame.io for Unity.” **Not** a gambling or cryptocurrency product (demos may use cards; positioning stays genre-agnostic).
 
 ---
 
@@ -103,6 +105,8 @@ ManaMesh FairPlay — fair multiplayer card/board crypto without a trusted deale
 | Port boardgame.io `CryptoPlugin` 1:1 | Engine multiplayer stacks differ |
 | Bit-identical wire format with TS | Drift allowed/desired; optional golden vectors only for regression learning |
 | Full multiplayer demo game in Milestone A | Explicitly later |
+| Required dependency on a specific netcode stack | BYO netcode + optional adapters only |
+| Gambling / cryptocurrency product positioning | Fair-play & secret security for general games |
 | Rust work before C# publish-ready | Sequencing decision |
 | External security audit before launch | No budget; testing + docs instead |
 | Real-money gambling features | Legal/product risk |
@@ -434,9 +438,11 @@ fairplay-crypto/                 # repo name may stay; product brand is ManaMesh
 Implementation may begin when:
 
 - [x] Clarifying requirements captured in this PRD (§0)  
-- [ ] **Implementation plan** accepted for Phases 0–3 (Milestone A), with Phases 4–5 called out as publish gate  
-- [ ] Package naming confirmed enough to scaffold solution folders  
-- [ ] Shuffle threat-model wording accepted for docs  
+- [x] **Implementation plan** written ([IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md)) for Phases 0–3 (Milestone A), with Phases 4–5 as publish gate  
+- [x] Package naming: **ManaMesh Fairplay** / `manamesh-fairplay`; open core `ManaMesh.Crypto`  
+- [x] Shuffle: commit–reveal required in A; true ZK shuffle in B  
+- [ ] Phase 0 spikes complete (crypto stack, packaging, store policies) before large-scale coding  
+- [ ] Implementation plan accepted by stakeholders
 
 ---
 

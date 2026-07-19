@@ -4,9 +4,14 @@ Multi-engine **fair-play cryptography** under the **ManaMesh** brand: mental pok
 
 ## Status
 
-**Planning.** Implementation starts after the PRD and implementation plan are agreed.
+**Planning complete — ready for Phase 0 spikes.** Implementation follows the plan after Phase 0 decisions are logged.
 
-See **[PRD.md](./PRD.md)** for product goals, locked requirements, layering, and phased scope.
+| Doc | Purpose |
+|-----|---------|
+| **[PRD.md](./PRD.md)** | Product requirements and locked decisions |
+| **[IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md)** | Phases, architecture, BYO-netcode, Milestone A/B |
+
+**Positioning:** multiplayer/P2P cryptography for securing secrets and verifying fairness — **not** a gambling or cryptocurrency product.
 
 ## Product shape
 
@@ -26,10 +31,14 @@ Browser / boardgame.io stack (separate product, inspiration only):
 
 The C# work is a **reimplementation**. APIs may diverge; there is no shared runtime code with TypeScript.
 
+## Netcode
+
+**Bring your own.** The library does not require Mirror, Netcode for GameObjects, Fish-Net, or any other stack. We define message DTOs and optional transport **adapter interfaces**; samples use an in-process multi-seat simulator. Developers wire envelopes to their RPCs.
+
 ## Milestone bars
 
-1. **Milestone A** — C# core + tests + Unity samples (offline / simulated multiplayer)  
-2. **Milestone B (public publish)** — A + advanced modules (threshold, Paillier, ZK as required) + Asset Store readiness + platform validation  
+1. **Milestone A** — C# core + tests + Unity samples (in-process multi-seat simulation)  
+2. **Milestone B (public publish)** — A + advanced modules (threshold, Paillier, ZK shuffle as required) + Asset Store readiness + platform validation 
 
 ## Platforms (Unity)
 
