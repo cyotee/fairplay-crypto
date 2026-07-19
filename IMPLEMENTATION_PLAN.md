@@ -409,6 +409,7 @@ Detailed tasking for Phase 4 written when Phase 3 exits (separate plan addendum)
 - ZK shuffle implemented as **cut-and-choose re-encryption shuffle** (statistical soundness), not SNARK/Bayer–Groth circuits.
 - Paillier tests use 256-bit primes for speed; product bar documents 512-bit primes default for keygen API.
 - Open-core static class renamed `KeyRegistry` (namespace conflict with `Keychain`).
+- DLEQ Verify recomputes Fiat–Shamir challenge from transcript (never trusts proof.c alone); deterministic hash-mod-n challenge (no random fallback).
 
 ---
 

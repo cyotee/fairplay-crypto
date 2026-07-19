@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Text;
+using ManaMesh.Crypto;
 using ManaMesh.Crypto.MentalPoker;
 using ManaMesh.Crypto.Paillier;
 using ManaMesh.Crypto.Secp256k1;
@@ -52,6 +53,48 @@ namespace ManaMesh.Crypto.Tests
             var A = kp.PublicKey;
             var B = Secp.PointToCompressedHex(Secp.MultiplyPointByPriv(h, Secp.PrivKeyFromHex(kp.PrivateKey)));
             Assert.True(Dleq.Verify(A, hHex, B, proof));
+        }
+
+        /// <summary>
+        /// Classic simulation attack: pick free (c,s), set T1=sG-cA, T2=sH-cB.
+        /// Must fail once Verify recomputes c from the transcript (not trust proof.ChallengeHex).
+        /// </summary>
+        [Fact]
+        public void Dleq_ForgedTranscriptUnboundProof_Rejected()
+        {
+            var kp = Sra.GenerateKeyPair();
+            var h = Secp.HashToPoint("generator-h");
+            var hHex = Secp.PointToCompressedHex(h);
+            if (!Secp.TryParsePubKey(kp.PublicKey, out var A) || A is null)
+                throw new InvalidOperationException("bad A");
+            if (!Secp.TryParsePubKey(hHex, out var H) || H is null)
+                throw new InvalidOperationException("bad H");
+            // B with no known relation required for the algebraic forge equations
+            var B = Secp.HashToPoint("unrelated-B");
+            var bHex = Secp.PointToCompressedHex(B);
+
+            var s = Secp.RandomScalar32();
+            var c = Secp.RandomScalar32();
+            // Ensure c is non-zero mod n
+            if (Secp.BigIntFromBe(c) == 0)
+                c[31] = 1;
+
+            var sG = Secp.BasePointMul(s);
+            var cA = Secp.MultiplyPoint(A, c);
+            var T1 = Secp.PointAdd(sG, cA.Negate());
+
+            var sH = Secp.MultiplyPoint(H, s);
+            var cB = Secp.MultiplyPoint(B, c);
+            var T2 = Secp.PointAdd(sH, cB.Negate());
+
+            var forged = new DleqProofData(
+                Secp.PubKeyToCompressedHex(T1),
+                Secp.PubKeyToCompressedHex(T2),
+                HexUtil.ToHex(c),
+                HexUtil.ToHex(s));
+
+            // Without challenge rebinding this would verify; with correct Verify it must fail.
+            Assert.False(Dleq.Verify(kp.PublicKey, hHex, bHex, forged));
         }
 
         [Fact]
